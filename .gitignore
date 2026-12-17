@@ -1,0 +1,33 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# Java / Maven
+backend/target/
+*.class
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+**/.env
+*.sql
+backend/.env
+# Secrets and sensitive files
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Logs and database backups
+*.log
+*.dump
+*.bak
