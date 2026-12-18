@@ -69,6 +69,9 @@ export const api = {
   login: d => post('/auth/login', d),
   forgotStart: d => post('/auth/mpin/forgot/start', d),
   forgotComplete: d => post('/auth/mpin/forgot/complete', d),
+  // admin (server checks the signed-in account against FINAI_ADMIN_EMAIL)
+  adminAccess: () => request('/admin/access'),
+  adminUsers: () => request('/admin/users'),
   // profile
   profile: () => request('/profile'),
   updateProfile: fullName => put('/profile', { fullName }),
