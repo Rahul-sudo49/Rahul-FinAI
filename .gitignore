@@ -31,3 +31,5 @@ backend/.env
 *.log
 *.dump
 *.bak
+.vercel
+.env*
