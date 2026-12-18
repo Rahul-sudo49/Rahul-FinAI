@@ -2,6 +2,8 @@ package com.finai.service;
 
 import com.finai.entity.OtpChallenge;
 import com.finai.repository.OtpChallengeRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -12,11 +14,12 @@ import java.time.LocalDateTime;
 
 @Service
 public class OtpService {
+    private static final Logger log = LoggerFactory.getLogger(OtpService.class);
+
     private final OtpChallengeRepository repo;
     private final PasswordEncoder encoder;
     private final EmailService email;
     private final SmsService sms;
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OtpService.class);
     private final boolean devMode;
     private final boolean emailOnly;
     private final int minutes;
@@ -58,8 +61,8 @@ public class OtpService {
             }
         });
 
-        // Keep the existing database schema compatible during the free-trial email-only period.
-        // The SMS hash is a random placeholder and is never used to verify an email-only challenge.
+        // Keep the existing database schema compatible during the email-only trial.
+        // The SMS hash is a random placeholder and is not used for email-only verification.
         String smsCode = code();
         String emailCode = code();
         OtpChallenge challenge = new OtpChallenge(
@@ -71,7 +74,6 @@ public class OtpService {
                 encoder.encode(emailCode),
                 LocalDateTime.now().plusMinutes(minutes));
 
-        // Email-only verification treats the SMS channel as intentionally not required.
         if (emailOnly) {
             challenge.setSmsVerified(true);
         }
@@ -81,7 +83,8 @@ public class OtpService {
             if (emailOnly) {
                 log.warn("[DEV OTP - {}] email={} (OTP_DEV_MODE=true; never enable in production)", purpose, emailCode);
             } else {
-                log.warn("[DEV OTP - {}] mobile={} sms={} email={} (OTP_DEV_MODE=true; never enable in production)", purpose, mobile, smsCode, emailCode);
+                log.warn("[DEV OTP - {}] mobile={} sms={} email={} (OTP_DEV_MODE=true; never enable in production)",
+                        purpose, mobile, smsCode, emailCode);
             }
             return;
         }
@@ -94,8 +97,14 @@ public class OtpService {
         } catch (Exception ex) {
             challenge.setConsumed(true);
             repo.save(challenge);
+            log.error("OTP delivery failed for purpose {} ({} mode): {} - {}",
+                    purpose,
+                    emailOnly ? "email-only" : "SMS-and-email",
+                    ex.getClass().getSimpleName(),
+                    safeMessage(ex));
+
             String message = emailOnly
-                    ? "Email OTP delivery failed. Check Gmail SMTP configuration; no account was activated."
+                    ? "Email OTP delivery failed. Check the configured email provider; no account was activated."
                     : "OTP delivery failed. Check SMS and email provider configuration; no account was activated.";
             throw new IllegalStateException(message, ex);
         }
@@ -108,7 +117,7 @@ public class OtpService {
 
         if (!challenge.getEmail().equalsIgnoreCase(emailAddress)
                 || challenge.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException("OTP challenge expired or details do not match. Request a new code.");
+            throw new IllegalArgumentException("OTP challenge expired or details do not match. Request new codes.");
         }
         if (challenge.getAttempts() >= 5) {
             challenge.setConsumed(true);
@@ -140,5 +149,13 @@ public class OtpService {
 
     private String code() {
         return String.format("%06d", random.nextInt(1_000_000));
+    }
+
+    private String safeMessage(Exception ex) {
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            return "No provider detail available";
+        }
+        return message.replaceAll("(?i)(api-key|authorization|password)\\s*[:=]\\s*[^\\s,;]+", "$1=[REDACTED]");
     }
 }
