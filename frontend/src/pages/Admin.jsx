@@ -67,7 +67,7 @@ export default function Admin() {
           : filteredUsers.length === 0 ? <div className="empty"><div className="empty-icon"><Users size={22} /></div><b>No users found</b><p>{query ? 'Try a different search.' : 'Registered accounts will appear here.'}</p></div>
           : <div className="admin-table-wrap">
               <table className="admin-table">
-                <thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Status</th><th><CalendarClock size={14} /> Registered</th></tr></thead>
+                <thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Status</th><th><CalendarClock size={14} /> Registered</th><th>Last login</th></tr></thead>
                 <tbody>{filteredUsers.map(user => (
                   <tr key={user.id}>
                     <td data-label="Name"><b>{user.fullName}</b></td>
@@ -75,6 +75,7 @@ export default function Admin() {
                     <td data-label="Mobile">{user.mobileMasked}</td>
                     <td data-label="Status"><span className={`admin-status ${String(user.status).toLowerCase()}`}>{user.status}</span></td>
                     <td data-label="Registered">{user.registeredAt ? new Date(user.registeredAt).toLocaleString() : '—'}</td>
+                    <td data-label="Last login">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}</td>
                   </tr>
                 ))}</tbody>
               </table>
