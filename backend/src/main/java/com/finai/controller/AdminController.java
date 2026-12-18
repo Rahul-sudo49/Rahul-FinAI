@@ -44,7 +44,8 @@ public class AdminController {
                         maskEmail(user.getEmail()),
                         maskMobile(user.getMobileNumber()),
                         user.getStatus(),
-                        user.getCreatedAt()))
+                        user.getCreatedAt(),
+                        user.getLastLoginAt()))
                 .toList();
 
         return new AdminUsersResponse(result.size(), result);
@@ -88,7 +89,8 @@ public class AdminController {
             String emailMasked,
             String mobileMasked,
             String status,
-            LocalDateTime registeredAt) {
+            LocalDateTime registeredAt,
+            LocalDateTime lastLoginAt) {
     }
 
     public record AdminUsersResponse(long totalUsers, List<AdminUserView> users) {
