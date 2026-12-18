@@ -156,7 +156,7 @@ export default function App() {
       <div className="sidebar-spacer" />
       <div className="nav-caption">ACCOUNT</div>
       <button className={`nav-link ${page === 'Settings' ? 'active' : ''}`} onClick={() => setPage('Settings')}><SettingsIcon size={18} />Settings</button>
-      {isAdmin && adminChecked && <button className={`nav-link ${page === 'Admin' ? 'active' : ''}`} onClick={() => setPage('Admin')}><ShieldCheck size={18} />Admin</button>
+      {isAdmin && adminChecked && <button className={`nav-link ${page === 'Admin' ? 'active' : ''}`} onClick={() => setPage('Admin')}><ShieldCheck size={18} />Admin</button>}
       <div className="user-card">
         <div className="avatar">{(auth.fullName || 'U').trim().charAt(0).toUpperCase()}</div>
         <div className="user-meta"><b>{auth.fullName}</b><small>{auth.mobileNumber}</small></div>
