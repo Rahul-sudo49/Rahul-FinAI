@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  LayoutDashboard, ArrowLeftRight, Target, PiggyBank, Landmark, MessageCircle, Settings as SettingsIcon,
+  LayoutDashboard, ArrowLeftRight, Target, PiggyBank, Landmark, MessageCircle, Settings as SettingsIcon, ShieldCheck,
   Bell, Search, Menu, X, Sun, Moon, RefreshCw, LogOut, WifiOff, AlertTriangle, CheckCircle2, Info
 } from 'lucide-react'
 import { api, setAccessToken, setUnauthorizedHandler } from './api'
@@ -15,14 +15,16 @@ import Goals from './pages/Goals'
 import BankAccounts from './pages/BankAccounts'
 import Assistant from './pages/Assistant'
 import Settings from './pages/Settings'
+import Admin from './pages/Admin'
 import { money } from './lib/format'
 
 const NAV = [
   ['Dashboard', LayoutDashboard, 'dashboard'], ['Transactions', ArrowLeftRight, 'transactions'], ['Budgets', Target, 'budgets'],
   ['Goals', PiggyBank, 'goals'], ['Bank Accounts', Landmark, 'banks'], ['AI Assistant', MessageCircle, 'assistant']
 ]
-const SLUGS = Object.fromEntries([...NAV, ['Settings', null, 'settings']].map(([n, , s]) => [s, n]))
-const slugOf = name => [...NAV, ['Settings', null, 'settings']].find(([n]) => n === name)[2]
+const PAGES = [...NAV, ['Settings', null, 'settings'], ['Admin', null, 'admin']]
+const SLUGS = Object.fromEntries(PAGES.map(([n, , s]) => [s, n]))
+const slugOf = name => PAGES.find(([n]) => n === name)?.[2] || 'dashboard'
 const EMPTY_SUMMARY = { income: 0, expenses: 0, balance: 0, count: 0, insights: [], monthly: [], categories: [] }
 
 function useTheme() {
@@ -44,6 +46,8 @@ const pageFromHash = () => SLUGS[window.location.hash.replace('#/', '')] || 'Das
 
 export default function App() {
   const [auth, setAuth] = useState(readSession)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminChecked, setAdminChecked] = useState(false)
   const [theme, setTheme] = useTheme()
   const [page, setPageState] = useState(pageFromHash)
   const [transactions, setTransactions] = useState([])
@@ -79,11 +83,20 @@ export default function App() {
 
   const logout = useCallback(() => {
     setAccessToken(null); sessionStorage.removeItem('finai-user')
-    setAuth(null); setTransactions([]); setSummary(EMPTY_SUMMARY); setSearch(''); setLoading(true)
+    setAuth(null); setIsAdmin(false); setAdminChecked(false); setTransactions([]); setSummary(EMPTY_SUMMARY); setSearch(''); setLoading(true)
   }, [])
 
   useEffect(() => { setUnauthorizedHandler(() => { logout(); notify('Your session expired. Please sign in again.', 'warning') }) }, [logout, notify])
-  useEffect(() => { if (auth) load() }, [auth?.mobileNumber]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (auth) load() }, [auth?.mobileNumber])
+  useEffect(() => {
+    let active = true
+    if (!auth) { setIsAdmin(false); setAdminChecked(true); return () => { active = false } }
+    setAdminChecked(false)
+    api.adminAccess().then(() => { if (active) setIsAdmin(true) })
+      .catch(() => { if (active) setIsAdmin(false) })
+      .finally(() => { if (active) setAdminChecked(true) })
+    return () => { active = false }
+  }, [auth?.mobileNumber]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onAuthenticated = user => {
     setAccessToken(user.accessToken, user.refreshToken)
@@ -130,6 +143,7 @@ export default function App() {
     : page === 'Goals' ? <Goals version={version} notify={notify} onChanged={bump} />
     : page === 'Bank Accounts' ? <BankAccounts notify={notify} onImported={load} />
     : page === 'Settings' ? <Settings auth={auth} theme={theme} setTheme={setTheme} notify={notify} onNameChanged={onNameChanged} onExport={exportCsv} onLogout={logout} />
+    : page === 'Admin' ? (isAdmin && adminChecked ? <Admin /> : <Dashboard summary={summary} transactions={transactions} version={version} userName={auth.fullName} onAdd={() => setTxModal({})} setPage={setPage} />)
     : <Assistant userName={auth.fullName} />
 
   return <div className="shell">
@@ -142,6 +156,7 @@ export default function App() {
       <div className="sidebar-spacer" />
       <div className="nav-caption">ACCOUNT</div>
       <button className={`nav-link ${page === 'Settings' ? 'active' : ''}`} onClick={() => setPage('Settings')}><SettingsIcon size={18} />Settings</button>
+      {isAdmin && adminChecked && <button className={`nav-link ${page === 'Admin' ? 'active' : ''}`} onClick={() => setPage('Admin')}><ShieldCheck size={18} />Admin</button>}
       <div className="user-card">
         <div className="avatar">{(auth.fullName || 'U').trim().charAt(0).toUpperCase()}</div>
         <div className="user-meta"><b>{auth.fullName}</b><small>{auth.mobileNumber}</small></div>

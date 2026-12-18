@@ -14,9 +14,10 @@ public class User {
  @Column(name="failed_attempts", nullable=false) private int failedAttempts=0;
  @Column(name="locked_until") private LocalDateTime lockedUntil;
  @Column(name="created_at", nullable=false) private LocalDateTime createdAt=LocalDateTime.now();
+ @Column(name="last_login_at") private LocalDateTime lastLoginAt;
  protected User() {}
  public User(String name,String email,String mobile,String hash){this.fullName=name;this.email=email;this.mobileNumber=mobile;this.mpinHash=hash;}
  public Long getId(){return id;} public String getFullName(){return fullName;} public String getEmail(){return email;} public String getMobileNumber(){return mobileNumber;} @com.fasterxml.jackson.annotation.JsonIgnore public String getMpinHash(){return mpinHash;} public String getStatus(){return status;} public int getFailedAttempts(){return failedAttempts;} public LocalDateTime getLockedUntil(){return lockedUntil;}
- public LocalDateTime getCreatedAt(){return createdAt;} public void setFullName(String n){fullName=n;}
+ public LocalDateTime getCreatedAt(){return createdAt;} public LocalDateTime getLastLoginAt(){return lastLoginAt;} public void setLastLoginAt(LocalDateTime t){lastLoginAt=t;} public void setFullName(String n){fullName=n;}
  public void setFailedAttempts(int n){failedAttempts=n;} public void setLockedUntil(LocalDateTime t){lockedUntil=t;} public void setMpinHash(String h){mpinHash=h;}
 }
